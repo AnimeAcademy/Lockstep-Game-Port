@@ -42,9 +42,13 @@ int main(void)
 {
 	ShowConsole();
 
-	//TODO: initialize winsock
+	//DONE: initialize winsock
 	// -- if it fails, output to cerr and return 1
-
+	WSADATA wsaData;
+	if(WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+		std::cerr << "WSAStartup:" << WSAGetLastError() << std::endl;
+		return;
+	}
 
 	// establish the initial window settings
 	CP_System_SetWindowTitle("CS 260 Assignment 4");

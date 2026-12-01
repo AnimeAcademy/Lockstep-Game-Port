@@ -53,8 +53,12 @@ LockstepGame::LockstepGame(const SOCKET socket, const bool is_host)
 {
 	network_buffer_ = new char[kNetworkBufferSize];
 	
-	//TODO: set the socket as non-blocking
-
+	//DONE: set the socket as non-blocking
+	u_long nonBlocking = 1;
+	if (ioctlsocket(socket, FIONBIO, &nonBlocking) == SOCKET_ERROR) {
+		std::cerr << "ioctlsocket: " << WSAGetLastError() << std::endl;
+		return;
+	}
 	// calculate the center of the board, and move the two players just off of the center in opposite directions
 	const auto midpoint_x = board_.GetTileCountX() / 2;
 	const auto midpoint_y = board_.GetTileCountY() / 2;

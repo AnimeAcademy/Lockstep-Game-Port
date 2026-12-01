@@ -79,8 +79,12 @@ void LockstepConnectingState_Init()
 		return;
 	}
 
-	//TODO: make the socket non-blocking
-
+	//DONE: make the socket non-blocking
+	u_long nonBlocking = 1;
+	if (ioctlsocket(connecting_socket, FIONBIO, &nonBlocking) == SOCKET_ERROR) {
+		std::cerr << "ioctlsocket: " << WSAGetLastError() << std::endl;
+		return;
+	}
 	//TODO: set the UDP socket to reference the specified port on the local machine (127.0.0.1)
 	// -- which API lets you later use send/recv on a UDP socket?
 

@@ -66,9 +66,23 @@ void LockstepHostingState_Init()
 		return;
 	}
 	
-	//TODO: set the socket as non-blocking
-	
-	//TODO: bind the hosting socket to the specified port on the local machine (127.0.0.1)
+	//DONE: set the socket as non-blocking
+	u_long nonBlocking = 1;
+	if (ioctlsocket(hosting_socket, FIONBIO, &nonBlocking) == SOCKET_ERROR) {
+		std::cerr << "ioctlsocket: " << WSAGetLastError() << std::endl;
+		return;
+	}
+	//DONE: bind the hosting socket to the specified port on the local machine (127.0.0.1)
+	//set address 
+	sockaddr_in addr{};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(hosting_port);
+	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+
+	if(bind(hosting_socket, (sockaddr*)&addr, sizeof(addr) == SOCKET_ERROR)) {
+		std::cerr << "bind: " << WSAGetLastError() << std::endl;
+		return;
+	}
 
 	std::cout << "Hosting a game server on port " << hosting_port << std::endl;
 }
