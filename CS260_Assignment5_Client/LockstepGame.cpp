@@ -104,8 +104,12 @@ void LockstepGame::Update()
 		// serialize the local state
 		const auto send_size = SerializeLocalState();
 		
-		//TODO: send the state to the remote player
-		// -- don't forget to handle errors appropriately with the LockstepGame_HandleSocketErrors function!
+		//DONE: send the state to the remote player
+		int res = send(socket_, network_buffer_, static_cast<int>(send_size), 0);
+		if (res == SOCKET_ERROR) {
+			LockstepGame_HandleSocketError("send: ");
+			return;
+		}
 
 		// mark that we sent this update, so we do not send it again
 		is_local_update_sent_ = true;
@@ -114,8 +118,15 @@ void LockstepGame::Update()
 		std::cout << "Sending local update for turn " << turn_number_ << " to remote." << std::endl;
 	}
 
-	//TODO: attempt to receive data from the remote player
-	const int res = 0; // replace "0" with recv...
+	//DONE: attempt to receive data from the remote player
+	const int res = recv(socket_, network_buffer_, kNetworkBufferSize, 0);
+	if (res == SOCKET_ERROR && LockstepGame_HandleSocketError("recv: ")) {
+		return;
+	}
+	if (res > 0 && static_cast<size_t>(res) < sizeof(turn_number_) + sizeof(remote_player_.current_position)) {
+		return;
+	}	
+	
 	// if we received a packet, deserialize it as remote data
 	if (res > 0)
 	{
@@ -185,9 +196,11 @@ std::string LockstepGame::GetDescription() const
 /// <returns>The number of bytes serialized.</returns>
 size_t LockstepGame::SerializeLocalState() const
 {
-	//TODO: serialize the turn number, identifying this move
+	//DONE: serialize the turn number, identifying this move
+	std::memcpy(network_buffer_, &turn_number_, sizeof(turn_number_));
 
-	//TODO: serialize the uncommitted board position of the local player
+	//DONE: serialize the uncommitted board position of the local player
+	std::memcpy(network_buffer_ + sizeof(turn_number_), &local_player_.uncommitted_position, sizeof(local_player_.uncommitted_position));
 
 	return sizeof(turn_number_) + sizeof(local_player_.current_position);
 }
@@ -221,8 +234,8 @@ void LockstepGame::DeserializeRemoteState(const size_t bytes_received)
 		std::cerr << "Received update for remote player on the correct turn (" << remote_turn_number << "), but the remote player already has an uncommitted move.  How is this possible?" << std::endl;
 	}
 
-	//TODO: deserialize the uncommitted position of the remote player
-	remote_player_.uncommitted_position = {0,0}; // replace "{0,0}" with the deserialized data
+	//DONE: deserialize the uncommitted position of the remote player
+	std::memcpy(&remote_player_.uncommitted_position, network_buffer_ + sizeof(turn_number_), sizeof(remote_player_.uncommitted_position));
 
 	// mark the remote player as having an uncommitted move
 	remote_player_.has_uncommitted_move = true;

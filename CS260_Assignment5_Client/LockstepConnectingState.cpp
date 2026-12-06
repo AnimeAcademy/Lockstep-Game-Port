@@ -82,14 +82,26 @@ void LockstepConnectingState_Init()
 	//DONE: make the socket non-blocking
 	u_long nonBlocking = 1;
 	if (ioctlsocket(connecting_socket, FIONBIO, &nonBlocking) == SOCKET_ERROR) {
-		std::cerr << "ioctlsocket: " << WSAGetLastError() << std::endl;
+		LockstepConnectingState_HandleSocketError("ioctlsocket: ");
 		return;
 	}
-	//TODO: set the UDP socket to reference the specified port on the local machine (127.0.0.1)
-	// -- which API lets you later use send/recv on a UDP socket?
+	//DONE: Connect the UDP socket to the host address.
+	sockaddr_in addr{};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(connecting_port);
+	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	if (connect(connecting_socket, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
+		LockstepConnectingState_HandleSocketError("connect: ");
+		return;
+	}
 
-	//TODO: send a buffer containing the word "Lockstep" to the server
-
+	//DONE: Send the connection message.
+	const char message[] = "Lockstep";
+	if (send(connecting_socket, message, sizeof(message) - 1, 0) == SOCKET_ERROR) {
+		LockstepConnectingState_HandleSocketError("send: ");
+		return;
+	}	
+	
 	std::cout << "Attempting to connect to a game server on port " << connecting_port << std::endl;
 }
 
@@ -118,8 +130,12 @@ void LockstepConnectingState_Update()
 		return;
 	}
 
-	//TODO: attempt to receive a response from a hosting server
-	int res = 0; // replace "0" with the recv call...
+	//DONE: attempt to receive a response from a hosting server
+	char buf[1500];
+	int res = recv(connecting_socket, buf, sizeof(buf), 0);
+	if (res == SOCKET_ERROR && LockstepConnectingState_HandleSocketError("recv: ")) {
+		return;
+	}
 
 	// if any bytes are received (don't bother to parse), then assume we're ready to play, and transition to PlayGame, re-using the socket, as non-host
 	if (res > 0)

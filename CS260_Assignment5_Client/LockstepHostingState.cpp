@@ -69,7 +69,7 @@ void LockstepHostingState_Init()
 	//DONE: set the socket as non-blocking
 	u_long nonBlocking = 1;
 	if (ioctlsocket(hosting_socket, FIONBIO, &nonBlocking) == SOCKET_ERROR) {
-		std::cerr << "ioctlsocket: " << WSAGetLastError() << std::endl;
+		LockstepHostingState_HandleSocketError("ioctlsocket: ");
 		return;
 	}
 	//DONE: bind the hosting socket to the specified port on the local machine (127.0.0.1)
@@ -79,8 +79,8 @@ void LockstepHostingState_Init()
 	addr.sin_port = htons(hosting_port);
 	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 
-	if(bind(hosting_socket, (sockaddr*)&addr, sizeof(addr) == SOCKET_ERROR)) {
-		std::cerr << "bind: " << WSAGetLastError() << std::endl;
+	if (bind(hosting_socket, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
+		LockstepHostingState_HandleSocketError("bind: ");
 		return;
 	}
 
@@ -101,20 +101,31 @@ void LockstepHostingState_Update()
 		return;
 	}
 
-	//TODO: attempt to receive a message from a connecting client, using recvfrom
+	//DONE: attempt to receive a message from a connecting client, using recvfrom
 	// -- note that this must be recvfrom, since we don't (yet) know the identity of the other machine...
-	int res = 0; // replace "0" with recvfrom...
-	 
+	char buf[1500];
+	sockaddr_in clientAddr{};
+	int addrLen = sizeof(clientAddr);
+	int res = recvfrom(hosting_socket, buf, sizeof(buf), 0, (sockaddr*)&clientAddr, &addrLen);
+	if (res == SOCKET_ERROR && LockstepHostingState_HandleSocketError("recvfrom: ")) {
+		return;
+	}
 	// if any bytes are received (don't bother to parse):
 	if (res > 0)
 	{
 		std::cout << "Received a message from a potential player, acknowledging..." << std::endl;
 		
-		//TODO: set the hosting socket to reference the address the message was received from
-		// -- the same API we used in LockstepConnectingState - the one that lets us use send/recv with a UDP socket...
-		// We can use connect() even though we're using UDP. That makes using send() and recv() instead of sendto and recvfrom
+		//DONE: Connect the UDP socket to the client.
+		if (connect(hosting_socket, (sockaddr*)&clientAddr, addrLen) == SOCKET_ERROR) {
+			LockstepHostingState_HandleSocketError("connect: ");
+			return;
+		}
 
-		//TODO: send an acknowledgement message, "LetUsBegin"
+		const char message[] = "LetUsBegin";
+		if (send(hosting_socket, message, sizeof(message) - 1, 0) == SOCKET_ERROR) {
+			LockstepHostingState_HandleSocketError("send: ");
+			return;
+		}
 		
 		// -- move on to lockstep gameplay, using the hosting socket, in host mode
 		std::cout << "Successfully hosting a game on port " << hosting_port << " with another user, moving on to gameplay..." << std::endl;

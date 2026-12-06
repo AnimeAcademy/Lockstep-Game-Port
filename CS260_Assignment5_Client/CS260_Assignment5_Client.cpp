@@ -45,9 +45,10 @@ int main(void)
 	//DONE: initialize winsock
 	// -- if it fails, output to cerr and return 1
 	WSADATA wsaData;
-	if(WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
-		std::cerr << "WSAStartup:" << WSAGetLastError() << std::endl;
-		return;
+	int res = WSAStartup(MAKEWORD(2, 2), &wsaData);
+	if (res != 0) {
+		std::cerr << "WSAStartup:" << res << std::endl;
+		return 1;
 	}
 
 	// establish the initial window settings
