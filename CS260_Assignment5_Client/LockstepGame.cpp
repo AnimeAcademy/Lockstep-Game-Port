@@ -215,8 +215,9 @@ void LockstepGame::DeserializeRemoteState(const size_t bytes_received)
 	// validate the parameter - the size of the buffer read
 	assert(bytes_received >= sizeof(turn_number_) + sizeof(remote_player_.current_position));
 
-	//TODO: deserialize the turn number
-	const auto remote_turn_number = 0; // replace "0" with the deserialized data...
+	//DONE: deserialize the turn number
+	auto remote_turn_number = turn_number_;
+	std::memcpy(&remote_turn_number, network_buffer_, sizeof(remote_turn_number));
 
 	// log the data received
 	std::cout << "Received update from remote player's turn " << remote_turn_number << "." << std::endl;
